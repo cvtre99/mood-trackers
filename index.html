@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1B24" media="(prefers-color-scheme: dark)">
+<title>Mood Trackers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#FFF7F2;--card:#fff;--ink:#4A3F4F;--muted:#A0929F;--line:#F1E4E8;--accent:#FF8FAB;--empty:#F7EEF1;--shadow:0 6px 20px rgba(170,110,135,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1B24;--card:#2A2531;--ink:#F3EAF2;--muted:#A79CB0;--line:#3A3342;--empty:#342E3C;--shadow:0 6px 20px rgba(0,0,0,.3)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Quicksand",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;font-family:inherit}
+.app{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+h1{font-size:30px;margin:10px 0 2px;letter-spacing:-.5px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.card{background:var(--card);border-radius:24px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.tcard{display:flex;gap:14px;align-items:center;border:none;width:100%;text-align:left;color:inherit;font:inherit;transition:transform .12s}
+.tcard:active{transform:scale(.98)}
+.tcard .big{font-size:30px;width:56px;height:56px;border-radius:18px;background:var(--empty);display:grid;place-items:center;flex:none}
+.tcard .name{font-weight:800;font-size:17px}
+.meta{font-size:13px;color:var(--muted);margin-top:2px}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:9px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--empty)}
+.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--accent);color:#fff;border:none;border-radius:20px;padding:16px 22px;font-weight:800;font-size:16px;box-shadow:0 8px 24px rgba(255,120,150,.45);z-index:5}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);line-height:1.5}
+.empty-state .e{font-size:60px;margin-bottom:8px}
+.top{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
+.icon-btn{background:var(--card);border:none;width:44px;height:44px;border-radius:15px;font-size:18px;box-shadow:var(--shadow);color:var(--ink);display:grid;place-items:center;flex:none}
+.top .title{flex:1;font-weight:800;font-size:20px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--empty);border-radius:16px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:none;background:transparent;padding:10px;border-radius:12px;font-weight:800;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav .lbl{font-weight:800;font-size:18px;text-transform:capitalize}
+.nav button{background:var(--empty);border:none;font-size:22px;color:var(--ink);width:40px;height:40px;border-radius:13px;line-height:1}
+.wk,.month{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wk div{text-align:center;font-size:12px;color:var(--muted);font-weight:800;padding-bottom:4px}
+.day{aspect-ratio:1;border:none;border-radius:14px;background:var(--empty);color:var(--ink);position:relative;display:flex;align-items:center;justify-content:center;padding:0;transition:transform .12s}
+.day:active{transform:scale(.9)}
+.day .n{font-size:13px;font-weight:700;opacity:.8}
+.day.set{background:var(--c);color:#3B3040}
+.day.set .n{position:absolute;top:3px;left:6px;font-size:10px;opacity:.7}
+.day .em{font-size:21px;line-height:1}
+.day.today{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.day.future{opacity:.35}
+.day.blank{visibility:hidden}
+.year{display:grid;grid-template-columns:16px repeat(12,1fr);gap:3px}
+.year .h{text-align:center;color:var(--muted);font-weight:800;font-size:11px;padding-bottom:2px}
+.year .d{color:var(--muted);text-align:right;font-size:8.5px;font-weight:700;align-self:center;padding-right:1px}
+.px{aspect-ratio:1;border-radius:5px;background:var(--empty);border:none;padding:0}
+.px.set{background:var(--c)}
+.px.none{visibility:hidden}
+.px.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.px.future{opacity:.4}
+.stitle{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;margin-bottom:8px}
+.stitle span{color:var(--muted);font-weight:700;font-size:13px}
+.bar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:var(--empty);margin-bottom:14px}
+.bar span{background:var(--c)}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:7px;background:var(--empty);border-radius:999px;padding:5px 12px 5px 5px;font-size:14px;font-weight:700}
+.chip .sw{width:24px;height:24px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:13px}
+.chip b{color:var(--muted)}
+.scrim{position:fixed;inset:0;background:rgba(40,20,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);max-height:88vh;overflow:auto;z-index:10}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h2{margin:0 0 14px;font-size:19px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.opt{border:none;border-radius:18px;background:var(--c);color:#3B3040;padding:14px 12px;font-weight:800;display:flex;align-items:center;gap:8px;font-size:15px;text-align:left;transition:transform .12s}
+.opt:active{transform:scale(.95)}
+.opt .em{font-size:24px}
+.opt.sel{box-shadow:inset 0 0 0 3px #3B3040}
+.btn{border:none;border-radius:16px;padding:14px 18px;font-weight:800;font-size:15px;background:var(--empty);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{background:transparent;color:#E5536F}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .btn{flex:1}
+.f{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:14px 0 6px}
+.in{width:100%;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-size:16px;outline:none;min-width:0}
+.in:focus{border-color:var(--accent)}
+.namerow{display:flex;gap:10px}
+.emo-in{width:58px;flex:none;text-align:center;font-size:24px;padding:8px 4px}
+.orow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.orow .emo-in{width:52px;font-size:20px}
+.orow .lab{flex:1}
+.dot{width:38px;height:38px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);background:var(--c);flex:none;padding:0}
+.x{background:none;border:none;color:var(--muted);font-size:18px;width:30px;flex:none;padding:0}
+.pal{display:flex;flex-wrap:wrap;gap:9px;padding:4px 0 14px 60px}
+.pal button{width:30px;height:30px;border-radius:50%;border:none;background:var(--c);padding:0}
+.pal button.sel{box-shadow:0 0 0 3px var(--ink)}
+.pal input[type=color]{width:30px;height:30px;border:none;padding:0;background:none}
+.footer{display:flex;gap:18px;justify-content:center;margin-top:26px}
+.link{background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<div id="scrim" class="scrim"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script>
+'use strict';
+const KEY='moodTrackers.v1';
+const PALETTE=['#FFADC6','#FFC9A9','#FFE7A0','#FDF6B5','#C9F2C7','#A8E6CF','#A6E3E9','#A9C8FF','#C3B5FF','#E7B9F5','#F5C6D6','#D9D2CC'];
+const DEFAULT_OPTS=[['😄','Genial','#A8E6CF'],['🙂','Bien','#C9F2C7'],['😐','Normal','#FDF6B5'],['😔','Mal','#FFC9A9'],['😣','Fatal','#FFADC6']];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MES_CORTO=['E','F','M','A','M','J','J','A','S','O','N','D'];
+const DIAS=['L','M','X','J','V','S','D'];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36);
+const pad=n=>String(n).padStart(2,'0');
+const dk=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const todayKey=()=>{const t=new Date();return dk(t.getFullYear(),t.getMonth(),t.getDate())};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SEG=(typeof Intl!=='undefined'&&Intl.Segmenter)?new Intl.Segmenter('es',{granularity:'grapheme'}):null;
+const g1=s=>{s=(s||'').trim();if(!s)return'';return SEG?[...SEG.segment(s)][0].segment:[...s][0]};
+
+/* ---------- datos ---------- */
+let S=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trackers))return d}catch(e){}return{trackers:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar 😢')}}
+const T=id=>S.trackers.find(t=>t.id===id);
+const optOf=(t,oid)=>oid?t.options.find(o=>o.id===oid):null;
+
+const n0=new Date();
+let V={v:'home',id:null,mode:'month',y:n0.getFullYear(),m:n0.getMonth()};
+let sheetOpen=false,sheetCtx={},draft=null,palOpen=null;
+
+/* ---------- render ---------- */
+function render(){(V.v==='tracker'&&T(V.id))?renderTracker():renderHome()}
+
+function renderHome(){
+  V.v='home';
+  const t0=new Date(),y=t0.getFullYear(),m=t0.getMonth(),dim=new Date(y,m+1,0).getDate(),tk=todayKey();
+  let h=`<h1>Mis trackers ✿</h1><p class="sub">${cap(t0.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p>`;
+  if(!S.trackers.length)h+=`<div class="empty-state"><div class="e">🌷</div>Aún no tienes ningún tracker.<br>Crea el primero con el botón de abajo.</div>`;
+  for(const t of S.trackers){
+    let dots='',n=0;
+    for(let d=1;d<=dim;d++){const o=optOf(t,t.entries[dk(y,m,d)]);if(o)n++;dots+=`<i${o?` style="background:${o.color}"`:''}></i>`}
+    const td=optOf(t,t.entries[tk]);
+    h+=`<button class="card tcard" data-open="${t.id}"><div class="big">${esc(t.emoji)}</div><div style="flex:1;min-width:0"><div class="name">${esc(t.name)}</div><div class="meta">${td?`Hoy: ${esc(td.emoji)} ${esc(td.label)}`:'Hoy sin registrar'} · ${n} día${n===1?'':'s'} este mes</div><div class="dots">${dots}</div></div></button>`;
+  }
+  h+=`<div class="footer"><button class="link" data-act="export">Exportar copia</button><button class="link" data-act="import">Importar copia</button></div>`;
+  h+=`<button class="fab" data-act="new">＋ Nuevo tracker</button>`;
+  $('#app').innerHTML=h;
+}
+
+function renderTracker(){
+  const t=T(V.id);
+  $('#app').innerHTML=`<div class="top"><button class="icon-btn" data-act="back" aria-label="Volver">←</button><div class="title">${esc(t.emoji)} ${esc(t.name)}</div><button class="icon-btn" data-act="edit" aria-label="Editar">✎</button></div>
+  <div class="seg"><button data-mode="month" class="${V.mode==='month'?'on':''}">Mes</button><button data-mode="year" class="${V.mode==='year'?'on':''}">Año</button></div>
+  <div class="card">${V.mode==='month'?monthHTML(t):yearHTML(t)}</div>
+  <div class="card">${statsHTML(t)}</div>`;
+}
+
+function cellCls(base,o,k,tk){return[base,o&&'set',k===tk&&'today',k>tk&&'future'].filter(Boolean).join(' ')}
+
+function monthHTML(t){
+  const{y,m}=V,first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),tk=todayKey();
+  let h=`<div class="nav"><button data-nav="-1" aria-label="Anterior">‹</button><div class="lbl">${MESES[m]} ${y}</div><button data-nav="1" aria-label="Siguiente">›</button></div><div class="wk">${DIAS.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">`;
+  for(let i=0;i<first;i++)h+=`<div class="day blank"></div>`;
+  for(let d=1;d<=dim;d++){
+    const k=dk(y,m,d),o=optOf(t,t.entries[k]);
+    h+=`<button class="${cellCls('day',o,k,tk)}" data-day="${k}"${o?` style="--c:${o.color}"`:''}><span class="n">${d}</span>${o?`<span class="em">${esc(o.emoji)}</span>`:''}</button>`;
+  }
+  return h+`</div>`;
+}
+
+function yearHTML(t){
+  const y=V.y,tk=todayKey();
+  let h=`<div class="nav"><button data-nav="-1" aria-label="Anterior">‹</button><div class="lbl">${y}</div><button data-nav="1" aria-label="Siguiente">›</button></div><div class="year"><div></div>${MES_CORTO.map(x=>`<div class="h">${x}</div>`).join('')}`;
+  for(let d=1;d<=31;d++){
+    h+=`<div class="d">${d}</div>`;
+    for(let m=0;m<12;m++){
+      if(d>new Date(y,m+1,0).getDate()){h+=`<div class="px none"></div>`;continue}
+      const k=dk(y,m,d),o=optOf(t,t.entries[k]);
+      h+=`<button class="${cellCls('px',o,k,tk)}" data-day="${k}"${o?` style="--c:${o.color}"`:''} aria-label="${k}"></button>`;
+    }
+  }
+  return h+`</div>`;
+}
+
+function statsHTML(t){
+  const pre=V.mode==='month'?`${V.y}-${pad(V.m+1)}-`:`${V.y}-`;
+  const c={};let tot=0;
+  for(const[k,v]of Object.entries(t.entries))if(k.startsWith(pre)&&optOf(t,v)){c[v]=(c[v]||0)+1;tot++}
+  let h=`<div class="stitle">${V.mode==='month'?`Resumen de ${MESES[V.m]}`:`Resumen de ${V.y}`}<span>${tot} día${tot===1?'':'s'}</span></div><div class="bar">`;
+  for(const o of t.options)if(c[o.id])h+=`<span style="--c:${o.color};flex:${c[o.id]}"></span>`;
+  h+=`</div><div class="legend">`;
+  for(const o of t.options)h+=`<div class="chip" style="--c:${o.color}"><span class="sw">${esc(o.emoji)}</span>${esc(o.label)} <b>${c[o.id]||0}</b></div>`;
+  return h+`</div>`;
+}
+
+/* ---------- navegación ---------- */
+function openTracker(id){const n=new Date();V={v:'tracker',id,mode:'month',y:n.getFullYear(),m:n.getMonth()};history.pushState({v:'tracker',id},'');render();scrollTo(0,0)}
+function nav(d){if(V.mode==='month'){V.m+=d;if(V.m<0){V.m=11;V.y--}if(V.m>11){V.m=0;V.y++}}else V.y+=d;render()}
+
+addEventListener('popstate',e=>{
+  const s=e.state||{v:'home'};
+  if(s.v==='sheet'){if(!sheetOpen)history.back();return}
+  hideSheet();
+  if(s.v==='tracker'&&T(s.id)){if(V.id!==s.id){const n=new Date();V={v:'tracker',id:s.id,mode:'month',y:n.getFullYear(),m:n.getMonth()}}V.v='tracker'}
+  else V.v='home';
+  render();
+});
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('#sheet'))return;
+  const b=e.target.closest('button');if(!b)return;
+  const ds=b.dataset;
+  if(ds.open)return openTracker(ds.open);
+  if(ds.mode){V.mode=ds.mode;return render()}
+  if(ds.nav)return nav(+ds.nav);
+  if(ds.day){if(b.classList.contains('future'))return toast('Ese día aún no ha llegado ✨');return openDay(ds.day)}
+  switch(ds.act){
+    case'back':history.back();break;
+    case'edit':openEditor(T(V.id));break;
+    case'new':openEditor(null);break;
+    case'export':exportData();break;
+    case'import':$('#importFile').click();break;
+  }
+});
+
+let sx=null,sy=0;
+$('#app').addEventListener('touchstart',e=>{if(V.v!=='tracker')return;const p=e.touches[0];sx=p.clientX;sy=p.clientY},{passive:true});
+$('#app').addEventListener('touchend',e=>{if(sx===null)return;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)nav(dx<0?1:-1)},{passive:true});
+
+/* ---------- hoja inferior ---------- */
+function showSheet(html){
+  const sh=$('#sheet');sh.innerHTML=`<div class="grab"></div>`+html;sh.scrollTop=0;
+  sh.classList.add('on');$('#scrim').classList.add('on');
+  if(!sheetOpen)history.pushState({v:'sheet'},'');
+  sheetOpen=true;
+}
+function hideSheet(){sheetOpen=false;$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+function closeSheet(){if(sheetOpen)history.back()}
+$('#scrim').addEventListener('click',closeSheet);
+
+function openDay(k){
+  const t=T(V.id),cur=t.entries[k],[y,m,d]=k.split('-').map(Number);
+  const title=cap(new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  let h=`<h2>${title}</h2><div class="opts">${t.options.map(o=>`<button class="opt${o.id===cur?' sel':''}" style="--c:${o.color}" data-pick="${o.id}"><span class="em">${esc(o.emoji)}</span>${esc(o.label)}</button>`).join('')}</div>`;
+  h+=`<div class="row">${cur?`<button class="btn" data-sact="clear">Quitar</button>`:''}<button class="btn" data-sact="close">Cerrar</button></div>`;
+  sheetCtx={type:'day',k};showSheet(h);
+}
+
+function openEditor(t){
+  draft=t?{id:t.id,name:t.name,emoji:t.emoji,options:t.options.map(o=>({...o}))}
+         :{id:null,name:'',emoji:'🌈',options:DEFAULT_OPTS.map(([emoji,label,color])=>({id:uid(),emoji,label,color}))};
+  palOpen=null;sheetCtx={type:'edit'};showSheet('');renderEditor();
+}
+function renderEditor(){
+  let h=`<h2>${draft.id?'Editar tracker':'Nuevo tracker'}</h2>
+  <label class="f">Icono y nombre</label><div class="namerow"><input class="in emo-in" data-f="emoji" value="${esc(draft.emoji)}" aria-label="Icono"><input class="in" data-f="name" placeholder="Ánimo, sueño, energía…" value="${esc(draft.name)}" aria-label="Nombre"></div>
+  <label class="f">Opciones</label>`;
+  draft.options.forEach((o,i)=>{
+    h+=`<div class="orow"><input class="in emo-in" data-oi="${i}" data-of="emoji" value="${esc(o.emoji)}" aria-label="Emoji"><input class="in lab" data-oi="${i}" data-of="label" placeholder="Nombre" value="${esc(o.label)}" aria-label="Nombre de la opción"><button class="dot" style="--c:${o.color}" data-pal="${i}" aria-label="Color"></button><button class="x" data-del="${i}" aria-label="Borrar opción">✕</button></div>`;
+    if(palOpen===i)h+=`<div class="pal">${PALETTE.map(c=>`<button style="--c:${c}" class="${c.toLowerCase()===o.color.toLowerCase()?'sel':''}" data-col="${c}" data-ci="${i}"></button>`).join('')}<input type="color" data-ci="${i}" value="${o.color}" aria-label="Otro color"></div>`;
+  });
+  h+=`<button class="btn" data-sact="addopt" style="width:100%;margin-top:4px">＋ Añadir opción</button>
+  <div class="row"><button class="btn" data-sact="close">Cancelar</button><button class="btn primary" data-sact="save">Guardar</button></div>`;
+  if(draft.id)h+=`<div class="row"><button class="btn danger" data-sact="deltracker">Eliminar tracker</button></div>`;
+  const sh=$('#sheet'),st=sh.scrollTop;sh.innerHTML=`<div class="grab"></div>`+h;sh.scrollTop=st;
+}
+
+$('#sheet').addEventListener('input',e=>{
+  if(sheetCtx.type!=='edit')return;const el=e.target,ds=el.dataset;
+  if(ds.f)draft[ds.f]=el.value;
+  else if(ds.of)draft.options[+ds.oi][ds.of]=el.value;
+  else if(el.type==='color'){draft.options[+ds.ci].color=el.value;const dot=$(`#sheet [data-pal="${ds.ci}"]`);if(dot)dot.style.setProperty('--c',el.value)}
+});
+
+$('#sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.sact==='close')return closeSheet();
+  if(sheetCtx.type==='day'){
+    const t=T(V.id);
+    if(ds.pick){t.entries[sheetCtx.k]=ds.pick;save();render();closeSheet();if(navigator.vibrate)navigator.vibrate(8)}
+    else if(ds.sact==='clear'){delete t.entries[sheetCtx.k];save();render();closeSheet()}
+    return;
+  }
+  if(ds.pal!==undefined){palOpen=palOpen===+ds.pal?null:+ds.pal;renderEditor()}
+  else if(ds.col){draft.options[+ds.ci].color=ds.col;renderEditor()}
+  else if(ds.del!==undefined){
+    const i=+ds.del,o=draft.options[i];
+    if(draft.id){const n=Object.values(T(draft.id).entries).filter(v=>v===o.id).length;
+      if(n&&!confirm(`"${o.label}" está marcada en ${n} día${n>1?'s':''}. Si la borras, esos días quedarán vacíos al guardar. ¿Seguro?`))return}
+    draft.options.splice(i,1);palOpen=null;renderEditor();
+  }
+  else if(ds.sact==='addopt'){
+    draft.options.push({id:uid(),emoji:'⭐',label:'',color:PALETTE[draft.options.length%PALETTE.length]});palOpen=null;renderEditor();
+    const ins=document.querySelectorAll('#sheet .lab');ins[ins.length-1]?.focus();
+  }
+  else if(ds.sact==='save')saveEditor();
+  else if(ds.sact==='deltracker'){
+    if(!confirm(`¿Eliminar "${draft.name}" y todos sus días? No se puede deshacer.`))return;
+    S.trackers=S.trackers.filter(t=>t.id!==draft.id);save();hideSheet();V.v='home';history.go(-2);
+  }
+});
+
+function saveEditor(){
+  const name=draft.name.trim();if(!name)return toast('Ponle un nombre 🙂');
+  const opts=draft.options.map(o=>({id:o.id,emoji:g1(o.emoji)||'•',label:o.label.trim()||'Sin nombre',color:o.color}));
+  if(!opts.length)return toast('Añade al menos una opción');
+  const emoji=g1(draft.emoji)||'🌈';
+  if(draft.id){
+    const t=T(draft.id);t.name=name;t.emoji=emoji;t.options=opts;
+    const ids=new Set(opts.map(o=>o.id));for(const k in t.entries)if(!ids.has(t.entries[k]))delete t.entries[k];
+    save();render();closeSheet();
+  }else{
+    const t={id:uid(),name,emoji,options:opts,entries:{},created:Date.now()};
+    S.trackers.push(t);save();hideSheet();
+    const n=new Date();V={v:'tracker',id:t.id,mode:'month',y:n.getFullYear(),m:n.getMonth()};
+    history.replaceState({v:'tracker',id:t.id},'');render();scrollTo(0,0);
+  }
+}
+
+/* ---------- copias de seguridad ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify({app:'mood-trackers',version:1,exported:new Date().toISOString(),trackers:S.trackers},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mood-trackers-${todayKey()}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Copia descargada ✓');
+}
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!Array.isArray(d.trackers)||!d.trackers.every(t=>t&&t.id&&t.name&&Array.isArray(t.options)&&t.entries&&typeof t.entries==='object'))throw 0;
+    if(!confirm(`Se reemplazarán tus datos actuales por ${d.trackers.length} tracker(s) de la copia. ¿Continuar?`))return;
+    S={trackers:d.trackers};save();V.v='home';render();toast('Copia importada ✓');
+  }catch(_){toast('Ese archivo no es una copia válida')}
+});
+
+/* ---------- utilidades ---------- */
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1900)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sheetOpen)render()});
+
+history.replaceState({v:'home'},'');
+render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
