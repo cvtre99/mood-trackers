@@ -394,8 +394,19 @@ function saveEditor(){
 }
 
 /* ---------- copias de seguridad ---------- */
-function exportData(){
-  const blob=new Blob([JSON.stringify({app:'mood-trackers',version:2,exported:new Date().toISOString(),trackers:S.trackers},null,2)],{type:'application/json'});
+async function exportData(){
+  const json=JSON.stringify({app:'mood-trackers',version:2,exported:new Date().toISOString(),trackers:S.trackers},null,2);
+  const name=`mood-trackers-${todayKey()}.json`;
+  // 1) Menú de compartir del sistema (iOS/Android): Archivos, Drive, iCloud, WhatsApp…
+  try{
+    const file=new File([json],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Copia de Mood Trackers'});
+      return toast('Copia compartida ✓');
+    }
+  }catch(e){if(e&&e.name==='AbortError')return}
+  // 2) Alternativa: descarga directa
+  const blob=new Blob([json],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mood-trackers-${todayKey()}.json`;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Copia descargada ✓');
 }
