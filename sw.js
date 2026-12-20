@@ -1,5 +1,5 @@
 // Sube la versión cuando cambies algún archivo para que el móvil coja la nueva.
-const CACHE = 'moods-v1';
+const CACHE = 'moods-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

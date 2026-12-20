@@ -97,6 +97,21 @@ h1{font-size:30px;margin:10px 0 2px;letter-spacing:-.5px}
 .pal input[type=color]{width:30px;height:30px;border:none;padding:0;background:none}
 .footer{display:flex;gap:18px;justify-content:center;margin-top:26px}
 .link{background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline}
+.day .em.m2{font-size:15px;letter-spacing:-1px}
+.day .em.m3{font-size:12px;letter-spacing:-1px}
+.day .nt{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.hint{margin:-8px 0 12px;color:var(--muted);font-size:13px;font-weight:600}
+textarea.in{resize:vertical;min-height:84px;line-height:1.4}
+.sw-row{display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--empty);border-radius:16px;padding:12px 14px;margin-top:14px;font-size:15px}
+.sw-row small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:2px}
+.tog{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:.2s;margin:0}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+.tog:checked{background:var(--accent)}.tog:checked::after{left:23px}
+.note{display:flex;gap:12px;width:100%;border:none;background:none;text-align:left;color:inherit;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.nd{width:42px;flex:none;text-align:center;font-weight:800;font-size:18px;background:var(--empty);border-radius:12px;padding:6px 0;align-self:flex-start}
+.nd small{display:block;font-size:10px;color:var(--muted)}
+.nb{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.ne{font-size:16px;margin-bottom:2px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -128,10 +143,27 @@ const g1=s=>{s=(s||'').trim();if(!s)return'';return SEG?[...SEG.segment(s)][0].s
 
 /* ---------- datos ---------- */
 let S=load();
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trackers))return d}catch(e){}return{trackers:[]}}
+// Entrada de un día: {opts:[idOpcion,...], note:'texto'}. Las versiones antiguas guardaban solo un id (string).
+function normEntry(v){if(!v)return null;if(typeof v==='string')return{opts:[v],note:''};return{opts:Array.isArray(v.opts)?v.opts.filter(x=>typeof x==='string'):[],note:typeof v.note==='string'?v.note:''}}
+function normalize(d){
+  for(const t of d.trackers){
+    t.multi=!!t.multi;const ids=new Set(t.options.map(o=>o.id)),out={};
+    for(const[k,v]of Object.entries(t.entries||{})){const e=normEntry(v);if(!e)continue;e.opts=e.opts.filter(x=>ids.has(x));if(e.opts.length||e.note.trim())out[k]=e}
+    t.entries=out;
+  }
+  return d;
+}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.trackers))return normalize(d)}catch(e){}return{trackers:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar 😢')}}
 const T=id=>S.trackers.find(t=>t.id===id);
 const optOf=(t,oid)=>oid?t.options.find(o=>o.id===oid):null;
+const entryOpts=(t,k)=>{const e=t.entries[k];return e?e.opts.map(id=>optOf(t,id)).filter(Boolean):[]};
+const bgOf=os=>os.length===1?os[0].color:`linear-gradient(135deg,${os.map((o,i)=>`${o.color} ${(i*100/os.length).toFixed(1)}% ${((i+1)*100/os.length).toFixed(1)}%`).join(',')})`;
+function setEntry(t,k,fn){
+  const e=t.entries[k]?{opts:[...t.entries[k].opts],note:t.entries[k].note}:{opts:[],note:''};fn(e);
+  e.opts=t.options.map(o=>o.id).filter(id=>e.opts.includes(id));
+  if(e.opts.length||e.note.trim())t.entries[k]=e;else delete t.entries[k];
+}
 
 const n0=new Date();
 let V={v:'home',id:null,mode:'month',y:n0.getFullYear(),m:n0.getMonth()};
@@ -147,9 +179,10 @@ function renderHome(){
   if(!S.trackers.length)h+=`<div class="empty-state"><div class="e">🌷</div>Aún no tienes ningún tracker.<br>Crea el primero con el botón de abajo.</div>`;
   for(const t of S.trackers){
     let dots='',n=0;
-    for(let d=1;d<=dim;d++){const o=optOf(t,t.entries[dk(y,m,d)]);if(o)n++;dots+=`<i${o?` style="background:${o.color}"`:''}></i>`}
-    const td=optOf(t,t.entries[tk]);
-    h+=`<button class="card tcard" data-open="${t.id}"><div class="big">${esc(t.emoji)}</div><div style="flex:1;min-width:0"><div class="name">${esc(t.name)}</div><div class="meta">${td?`Hoy: ${esc(td.emoji)} ${esc(td.label)}`:'Hoy sin registrar'} · ${n} día${n===1?'':'s'} este mes</div><div class="dots">${dots}</div></div></button>`;
+    for(let d=1;d<=dim;d++){const os=entryOpts(t,dk(y,m,d));if(os.length)n++;dots+=`<i${os.length?` style="background:${bgOf(os)}"`:''}></i>`}
+    const td=entryOpts(t,tk);
+    const hoy=td.length===1?`${esc(td[0].emoji)} ${esc(td[0].label)}`:td.map(o=>esc(o.emoji)).join(' ');
+    h+=`<button class="card tcard" data-open="${t.id}"><div class="big">${esc(t.emoji)}</div><div style="flex:1;min-width:0"><div class="name">${esc(t.name)}</div><div class="meta">${td.length?`Hoy: ${hoy}`:'Hoy sin registrar'} · ${n} día${n===1?'':'s'} este mes</div><div class="dots">${dots}</div></div></button>`;
   }
   h+=`<div class="footer"><button class="link" data-act="export">Exportar copia</button><button class="link" data-act="import">Importar copia</button></div>`;
   h+=`<button class="fab" data-act="new">＋ Nuevo tracker</button>`;
@@ -161,18 +194,30 @@ function renderTracker(){
   $('#app').innerHTML=`<div class="top"><button class="icon-btn" data-act="back" aria-label="Volver">←</button><div class="title">${esc(t.emoji)} ${esc(t.name)}</div><button class="icon-btn" data-act="edit" aria-label="Editar">✎</button></div>
   <div class="seg"><button data-mode="month" class="${V.mode==='month'?'on':''}">Mes</button><button data-mode="year" class="${V.mode==='year'?'on':''}">Año</button></div>
   <div class="card">${V.mode==='month'?monthHTML(t):yearHTML(t)}</div>
-  <div class="card">${statsHTML(t)}</div>`;
+  <div class="card">${statsHTML(t)}</div>
+  ${V.mode==='month'?notesHTML(t):''}`;
 }
 
-function cellCls(base,o,k,tk){return[base,o&&'set',k===tk&&'today',k>tk&&'future'].filter(Boolean).join(' ')}
+function cellCls(base,set,k,tk){return[base,set&&'set',k===tk&&'today',k>tk&&'future'].filter(Boolean).join(' ')}
+
+function notesHTML(t){
+  const pre=`${V.y}-${pad(V.m+1)}-`;
+  const ks=Object.keys(t.entries).filter(k=>k.startsWith(pre)&&t.entries[k].note.trim()).sort();
+  if(!ks.length)return'';
+  return `<div class="card"><div class="stitle">Notas de ${MESES[V.m]}<span>${ks.length}</span></div>${ks.map(k=>{
+    const os=entryOpts(t,k),wd=DIAS[(new Date(k+'T00:00').getDay()+6)%7];
+    return `<button class="note" data-day="${k}"><div class="nd">${+k.slice(8)}<small>${wd}</small></div><div class="nb">${os.length?`<div class="ne">${os.map(o=>esc(o.emoji)).join(' ')}</div>`:''}${esc(t.entries[k].note.trim())}</div></button>`;
+  }).join('')}</div>`;
+}
 
 function monthHTML(t){
   const{y,m}=V,first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),tk=todayKey();
   let h=`<div class="nav"><button data-nav="-1" aria-label="Anterior">‹</button><div class="lbl">${MESES[m]} ${y}</div><button data-nav="1" aria-label="Siguiente">›</button></div><div class="wk">${DIAS.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">`;
   for(let i=0;i<first;i++)h+=`<div class="day blank"></div>`;
   for(let d=1;d<=dim;d++){
-    const k=dk(y,m,d),o=optOf(t,t.entries[k]);
-    h+=`<button class="${cellCls('day',o,k,tk)}" data-day="${k}"${o?` style="--c:${o.color}"`:''}><span class="n">${d}</span>${o?`<span class="em">${esc(o.emoji)}</span>`:''}</button>`;
+    const k=dk(y,m,d),os=entryOpts(t,k),nt=t.entries[k]?.note.trim();
+    const em=os.length?`<span class="em${os.length>1?' m'+Math.min(os.length,3):''}">${os.slice(0,3).map(o=>esc(o.emoji)).join('')}</span>`:'';
+    h+=`<button class="${cellCls('day',os.length,k,tk)}" data-day="${k}"${os.length?` style="--c:${bgOf(os)}"`:''}><span class="n">${d}</span>${em}${nt?'<i class="nt"></i>':''}</button>`;
   }
   return h+`</div>`;
 }
@@ -184,8 +229,8 @@ function yearHTML(t){
     h+=`<div class="d">${d}</div>`;
     for(let m=0;m<12;m++){
       if(d>new Date(y,m+1,0).getDate()){h+=`<div class="px none"></div>`;continue}
-      const k=dk(y,m,d),o=optOf(t,t.entries[k]);
-      h+=`<button class="${cellCls('px',o,k,tk)}" data-day="${k}"${o?` style="--c:${o.color}"`:''} aria-label="${k}"></button>`;
+      const k=dk(y,m,d),os=entryOpts(t,k);
+      h+=`<button class="${cellCls('px',os.length,k,tk)}" data-day="${k}"${os.length?` style="--c:${bgOf(os)}"`:''} aria-label="${k}"></button>`;
     }
   }
   return h+`</div>`;
@@ -194,7 +239,7 @@ function yearHTML(t){
 function statsHTML(t){
   const pre=V.mode==='month'?`${V.y}-${pad(V.m+1)}-`:`${V.y}-`;
   const c={};let tot=0;
-  for(const[k,v]of Object.entries(t.entries))if(k.startsWith(pre)&&optOf(t,v)){c[v]=(c[v]||0)+1;tot++}
+  for(const k of Object.keys(t.entries)){if(!k.startsWith(pre))continue;const os=entryOpts(t,k);if(os.length)tot++;for(const o of os)c[o.id]=(c[o.id]||0)+1}
   let h=`<div class="stitle">${V.mode==='month'?`Resumen de ${MESES[V.m]}`:`Resumen de ${V.y}`}<span>${tot} día${tot===1?'':'s'}</span></div><div class="bar">`;
   for(const o of t.options)if(c[o.id])h+=`<span style="--c:${o.color};flex:${c[o.id]}"></span>`;
   h+=`</div><div class="legend">`;
@@ -243,26 +288,34 @@ function showSheet(html){
   if(!sheetOpen)history.pushState({v:'sheet'},'');
   sheetOpen=true;
 }
-function hideSheet(){sheetOpen=false;$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+let noteTimer=null;
+function hideSheet(){if(noteTimer){clearTimeout(noteTimer);noteTimer=null;save()}if(sheetCtx.type==='day'&&sheetOpen&&V.v==='tracker')setTimeout(render);sheetOpen=false;$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
 function closeSheet(){if(sheetOpen)history.back()}
 $('#scrim').addEventListener('click',closeSheet);
 
 function openDay(k){
-  const t=T(V.id),cur=t.entries[k],[y,m,d]=k.split('-').map(Number);
+  const t=T(V.id),e=t.entries[k]||{opts:[],note:''},[y,m,d]=k.split('-').map(Number);
   const title=cap(new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
-  let h=`<h2>${title}</h2><div class="opts">${t.options.map(o=>`<button class="opt${o.id===cur?' sel':''}" style="--c:${o.color}" data-pick="${o.id}"><span class="em">${esc(o.emoji)}</span>${esc(o.label)}</button>`).join('')}</div>`;
-  h+=`<div class="row">${cur?`<button class="btn" data-sact="clear">Quitar</button>`:''}<button class="btn" data-sact="close">Cerrar</button></div>`;
+  let h=`<h2>${title}</h2>${t.multi?'<p class="hint">Puedes marcar varias</p>':''}<div class="opts">${t.options.map(o=>`<button class="opt${e.opts.includes(o.id)?' sel':''}" style="--c:${o.color}" data-pick="${o.id}"><span class="em">${esc(o.emoji)}</span>${esc(o.label)}</button>`).join('')}</div>`;
+  h+=`<label class="f">Nota</label><textarea class="in" data-note rows="3" placeholder="¿Algo que quieras recordar de este día?">${esc(e.note)}</textarea>`;
+  h+=`<div class="row"><button class="btn" data-sact="clear"${t.entries[k]?'':' hidden'}>Borrar día</button><button class="btn primary" data-sact="close">Listo</button></div>`;
   sheetCtx={type:'day',k};showSheet(h);
+}
+function syncDaySheet(t,k){
+  const cur=t.entries[k]?.opts||[];
+  document.querySelectorAll('#sheet .opt').forEach(b=>b.classList.toggle('sel',cur.includes(b.dataset.pick)));
+  const c=$('#sheet [data-sact=clear]');if(c)c.hidden=!t.entries[k];
 }
 
 function openEditor(t){
-  draft=t?{id:t.id,name:t.name,emoji:t.emoji,options:t.options.map(o=>({...o}))}
-         :{id:null,name:'',emoji:'🌈',options:DEFAULT_OPTS.map(([emoji,label,color])=>({id:uid(),emoji,label,color}))};
+  draft=t?{id:t.id,name:t.name,emoji:t.emoji,multi:!!t.multi,options:t.options.map(o=>({...o}))}
+         :{id:null,name:'',emoji:'🌈',multi:false,options:DEFAULT_OPTS.map(([emoji,label,color])=>({id:uid(),emoji,label,color}))};
   palOpen=null;sheetCtx={type:'edit'};showSheet('');renderEditor();
 }
 function renderEditor(){
   let h=`<h2>${draft.id?'Editar tracker':'Nuevo tracker'}</h2>
   <label class="f">Icono y nombre</label><div class="namerow"><input class="in emo-in" data-f="emoji" value="${esc(draft.emoji)}" aria-label="Icono"><input class="in" data-f="name" placeholder="Ánimo, sueño, energía…" value="${esc(draft.name)}" aria-label="Nombre"></div>
+  <label class="sw-row"><span><b>Varias opciones por día</b><small>Útil para actividades, comidas, el tiempo…</small></span><input type="checkbox" class="tog" data-f2="multi"${draft.multi?' checked':''}></label>
   <label class="f">Opciones</label>`;
   draft.options.forEach((o,i)=>{
     h+=`<div class="orow"><input class="in emo-in" data-oi="${i}" data-of="emoji" value="${esc(o.emoji)}" aria-label="Emoji"><input class="in lab" data-oi="${i}" data-of="label" placeholder="Nombre" value="${esc(o.label)}" aria-label="Nombre de la opción"><button class="dot" style="--c:${o.color}" data-pal="${i}" aria-label="Color"></button><button class="x" data-del="${i}" aria-label="Borrar opción">✕</button></div>`;
@@ -275,8 +328,14 @@ function renderEditor(){
 }
 
 $('#sheet').addEventListener('input',e=>{
-  if(sheetCtx.type!=='edit')return;const el=e.target,ds=el.dataset;
-  if(ds.f)draft[ds.f]=el.value;
+  const el=e.target,ds=el.dataset;
+  if(sheetCtx.type==='day'&&ds.note!==undefined){
+    const t=T(V.id),k=sheetCtx.k;setEntry(t,k,en=>{en.note=el.value});syncDaySheet(t,k);
+    clearTimeout(noteTimer);noteTimer=setTimeout(()=>{noteTimer=null;save()},400);return;
+  }
+  if(sheetCtx.type!=='edit')return;
+  if(ds.f2)draft[ds.f2]=el.checked;
+  else if(ds.f)draft[ds.f]=el.value;
   else if(ds.of)draft.options[+ds.oi][ds.of]=el.value;
   else if(el.type==='color'){draft.options[+ds.ci].color=el.value;const dot=$(`#sheet [data-pal="${ds.ci}"]`);if(dot)dot.style.setProperty('--c',el.value)}
 });
@@ -285,16 +344,23 @@ $('#sheet').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.sact==='close')return closeSheet();
   if(sheetCtx.type==='day'){
-    const t=T(V.id);
-    if(ds.pick){t.entries[sheetCtx.k]=ds.pick;save();render();closeSheet();if(navigator.vibrate)navigator.vibrate(8)}
-    else if(ds.sact==='clear'){delete t.entries[sheetCtx.k];save();render();closeSheet()}
+    const t=T(V.id),k=sheetCtx.k;
+    if(ds.pick){
+      const id=ds.pick;
+      setEntry(t,k,en=>{const has=en.opts.includes(id);en.opts=t.multi?(has?en.opts.filter(x=>x!==id):[...en.opts,id]):(has?[]:[id])});
+      save();syncDaySheet(t,k);if(navigator.vibrate)navigator.vibrate(8);
+    }
+    else if(ds.sact==='clear'){
+      const e=t.entries[k];if(e&&e.note.trim()&&!confirm('Se borrarán las opciones y la nota de este día. ¿Seguro?'))return;
+      delete t.entries[k];save();closeSheet();
+    }
     return;
   }
   if(ds.pal!==undefined){palOpen=palOpen===+ds.pal?null:+ds.pal;renderEditor()}
   else if(ds.col){draft.options[+ds.ci].color=ds.col;renderEditor()}
   else if(ds.del!==undefined){
     const i=+ds.del,o=draft.options[i];
-    if(draft.id){const n=Object.values(T(draft.id).entries).filter(v=>v===o.id).length;
+    if(draft.id){const n=Object.values(T(draft.id).entries).filter(v=>v.opts.includes(o.id)).length;
       if(n&&!confirm(`"${o.label}" está marcada en ${n} día${n>1?'s':''}. Si la borras, esos días quedarán vacíos al guardar. ¿Seguro?`))return}
     draft.options.splice(i,1);palOpen=null;renderEditor();
   }
@@ -315,11 +381,12 @@ function saveEditor(){
   if(!opts.length)return toast('Añade al menos una opción');
   const emoji=g1(draft.emoji)||'🌈';
   if(draft.id){
-    const t=T(draft.id);t.name=name;t.emoji=emoji;t.options=opts;
-    const ids=new Set(opts.map(o=>o.id));for(const k in t.entries)if(!ids.has(t.entries[k]))delete t.entries[k];
+    const t=T(draft.id);t.name=name;t.emoji=emoji;t.options=opts;t.multi=!!draft.multi;
+    const ids=new Set(opts.map(o=>o.id));
+    for(const k in t.entries)setEntry(t,k,en=>{en.opts=en.opts.filter(x=>ids.has(x))});
     save();render();closeSheet();
   }else{
-    const t={id:uid(),name,emoji,options:opts,entries:{},created:Date.now()};
+    const t={id:uid(),name,emoji,multi:!!draft.multi,options:opts,entries:{},created:Date.now()};
     S.trackers.push(t);save();hideSheet();
     const n=new Date();V={v:'tracker',id:t.id,mode:'month',y:n.getFullYear(),m:n.getMonth()};
     history.replaceState({v:'tracker',id:t.id},'');render();scrollTo(0,0);
@@ -328,7 +395,7 @@ function saveEditor(){
 
 /* ---------- copias de seguridad ---------- */
 function exportData(){
-  const blob=new Blob([JSON.stringify({app:'mood-trackers',version:1,exported:new Date().toISOString(),trackers:S.trackers},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'mood-trackers',version:2,exported:new Date().toISOString(),trackers:S.trackers},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mood-trackers-${todayKey()}.json`;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Copia descargada ✓');
 }
@@ -338,7 +405,7 @@ $('#importFile').addEventListener('change',async e=>{
     const d=JSON.parse(await f.text());
     if(!Array.isArray(d.trackers)||!d.trackers.every(t=>t&&t.id&&t.name&&Array.isArray(t.options)&&t.entries&&typeof t.entries==='object'))throw 0;
     if(!confirm(`Se reemplazarán tus datos actuales por ${d.trackers.length} tracker(s) de la copia. ¿Continuar?`))return;
-    S={trackers:d.trackers};save();V.v='home';render();toast('Copia importada ✓');
+    S=normalize({trackers:d.trackers});save();V.v='home';render();toast('Copia importada ✓');
   }catch(_){toast('Ese archivo no es una copia válida')}
 });
 
